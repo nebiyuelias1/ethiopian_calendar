@@ -13,7 +13,7 @@ Gem::Specification.new do |spec|
                      "plugs into I18n.l / Rails so localized dates use the Ethiopian calendar."
   spec.homepage = "https://github.com/nebiyuelias1/ethiopian_calendar"
   spec.license = "MIT"
-  spec.required_ruby_version = ">= 3.2.0"
+  spec.required_ruby_version = ">= 3.3.0"
   spec.metadata["allowed_push_host"] = "https://rubygems.org"
   spec.metadata["homepage_uri"] = spec.homepage
   spec.metadata["rubygems_mfa_required"] = "true"
