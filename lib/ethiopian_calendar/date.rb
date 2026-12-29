@@ -150,8 +150,8 @@ module EthiopianCalendar
       [self.class, jd].hash
     end
 
-    def strftime(format = "%F", locale: :am, numerals: :arabic)
-      Formatter.new(self, locale: locale, numerals: numerals).format(format)
+    def strftime(format = "%F", locale: :am, numerals: :arabic, clock: :standard)
+      Formatter.new(self, locale: locale, numerals: numerals, clock: clock).format(format)
     end
 
     def to_a

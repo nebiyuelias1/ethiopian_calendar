@@ -12,6 +12,7 @@ module EthiopianCalendar
   #   %w  weekday (0..6, Sunday = 0)
   #   %F  %Y-%m-%d                 %D, %x  %d/%m/%Y           %v  %e-%^b-%Y
   #   %c  %a %b %e %H:%M:%S %Y     %+  %a %b %e %H:%M:%S %Z %Y    %%  literal %
+  #   %R  %H:%M   %T, %X  %H:%M:%S   %r  %I:%M:%S %p
   #
   # Flags: "-" (no padding), "_" (space padding), "0" (zero padding),
   # "^" (upcase), plus an optional width, as in Ruby's strftime.
@@ -20,13 +21,19 @@ module EthiopianCalendar
   # the time source, so times of day are preserved when formatting a ::Time.
   # Week-number directives (%U %W %V %G %g) are therefore Gregorian.
   #
+  # With clock: :ethiopian, hours follow the Ethiopian clock (see
+  # EthiopianCalendar::Clock): %H and %I give 01..12, %k and %l give 1..12
+  # space padded, and %p / %P give the localized period of the day
+  # ("ከምሽቱ", "in the evening"). "%p %-l:%M" => "ከምሽቱ 12:30" for 18:30.
+  #
   # With numerals: :geez, numeric directives are written in Ge'ez numerals
   # (without padding): "%B %-d ቀን %Y ዓ.ም." => "ታኅሣሥ ፳ ቀን ፳፻፲፱ ዓ.ም."
   class Formatter
     DIRECTIVE = /%([-_0^#]*)(\d*)([a-zA-Z%+])/
     COMPOSITES = {
       "F" => "%Y-%m-%d", "D" => "%d/%m/%Y", "x" => "%d/%m/%Y", "v" => "%e-%^b-%Y",
-      "c" => "%a %b %e %H:%M:%S %Y", "+" => "%a %b %e %H:%M:%S %Z %Y"
+      "c" => "%a %b %e %H:%M:%S %Y", "+" => "%a %b %e %H:%M:%S %Z %Y",
+      "R" => "%H:%M", "T" => "%H:%M:%S", "X" => "%H:%M:%S", "r" => "%I:%M:%S %p"
     }.freeze
     NUMERIC = {
       "Y" => [:year, 1], "C" => [:century, 2], "y" => [:short_year, 2], "m" => [:month, 2],
@@ -36,14 +43,18 @@ module EthiopianCalendar
       "B" => %i[month_names month], "b" => %i[abbr_month_names month], "h" => %i[abbr_month_names month],
       "A" => %i[day_names wday], "a" => %i[abbr_day_names wday]
     }.freeze
+    ETHIOPIAN_HOURS = { "H" => "0", "I" => "0", "k" => " ", "l" => " " }.freeze
     NUMERALS = %i[arabic geez].freeze
+    CLOCKS = %i[standard ethiopian].freeze
 
-    def initialize(date, locale: :am, numerals: :arabic, time_source: nil)
+    def initialize(date, locale: :am, numerals: :arabic, clock: :standard, time_source: nil)
       raise ArgumentError, "numerals must be one of #{NUMERALS.inspect}" unless NUMERALS.include?(numerals)
+      raise ArgumentError, "clock must be one of #{CLOCKS.inspect}" unless CLOCKS.include?(clock)
 
       @date = date
       @names = Locales.fetch(locale)
       @numerals = numerals
+      @ethiopian_clock = clock == :ethiopian
       @time_source = time_source.is_a?(Date) || time_source.nil? ? date.to_gregorian : time_source
     end
 
@@ -59,14 +70,27 @@ module EthiopianCalendar
     private
 
     def directive(flags, width, conversion)
+      return "%" if conversion == "%"
+
+      date_directive(flags, width, conversion) || (@ethiopian_clock && clock_directive(flags, width, conversion))
+    end
+
+    def date_directive(flags, width, conversion)
       if (composite = COMPOSITES[conversion])
         pad(format(composite), flags, width, " ")
       elsif (spec = NUMERIC[conversion])
         number(value(spec[0]), flags, width.empty? ? spec[1] : width.to_i, spec[2] || "0")
       elsif (spec = NAMES[conversion])
         pad(@names.fetch(spec[0])[value(spec[1])], flags, width, " ")
-      elsif conversion == "%"
-        "%"
+      end
+    end
+
+    def clock_directive(flags, width, conversion)
+      if (padding = ETHIOPIAN_HOURS[conversion])
+        hour = Clock.hour(@time_source)
+        number(hour, flags, width.empty? ? 2 : width.to_i, padding, numerals: :arabic)
+      elsif %w[p P].include?(conversion)
+        pad(@names.fetch(:day_periods).fetch(Clock.period(@time_source)), flags, width, " ")
       end
     end
 
@@ -79,8 +103,8 @@ module EthiopianCalendar
       end
     end
 
-    def number(value, flags, width, default_padding)
-      return GeezNumeral.encode(value) if @numerals == :geez && value.positive?
+    def number(value, flags, width, default_padding, numerals: @numerals)
+      return GeezNumeral.encode(value) if numerals == :geez && value.positive?
 
       padding = padding_for(flags, default_padding)
       digits = value.abs.to_s

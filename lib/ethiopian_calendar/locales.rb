@@ -15,7 +15,8 @@ module EthiopianCalendar
         abbr_month_names: [nil, "መስከ", "ጥቅም", "ኅዳር", "ታኅሣ", "ጥር", "የካቲ", "መጋቢ",
                            "ሚያዝ", "ግንቦ", "ሰኔ", "ሐምሌ", "ነሐሴ", "ጳጉሜ"],
         day_names: %w[እሑድ ሰኞ ማክሰኞ ረቡዕ ሐሙስ ዓርብ ቅዳሜ],
-        abbr_day_names: %w[እሑድ ሰኞ ማክሰ ረቡዕ ሐሙስ ዓርብ ቅዳሜ]
+        abbr_day_names: %w[እሑድ ሰኞ ማክሰ ረቡዕ ሐሙስ ዓርብ ቅዳሜ],
+        day_periods: { night: "ከሌሊቱ", morning: "ከጠዋቱ", afternoon: "ከቀኑ", evening: "ከምሽቱ" }
       },
       en: {
         month_names: [nil, "Meskerem", "Tikimt", "Hidar", "Tahsas", "Tir", "Yekatit", "Megabit",
@@ -23,11 +24,13 @@ module EthiopianCalendar
         abbr_month_names: [nil, "Mes", "Tik", "Hid", "Tah", "Tir", "Yek", "Meg",
                            "Miy", "Gin", "Sen", "Ham", "Neh", "Pag"],
         day_names: %w[Sunday Monday Tuesday Wednesday Thursday Friday Saturday],
-        abbr_day_names: %w[Sun Mon Tue Wed Thu Fri Sat]
+        abbr_day_names: %w[Sun Mon Tue Wed Thu Fri Sat],
+        day_periods: { night: "at night", morning: "in the morning", afternoon: "in the afternoon",
+                       evening: "in the evening" }
       }
     }.freeze
 
-    KEYS = %i[month_names abbr_month_names day_names abbr_day_names].freeze
+    KEYS = %i[month_names abbr_month_names day_names abbr_day_names day_periods].freeze
 
     @registry = BUILT_IN.dup
 

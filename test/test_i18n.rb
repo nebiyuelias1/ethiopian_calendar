@@ -40,9 +40,19 @@ class TestI18n < Minitest::Test
     assert_equal "ታኅሣሥ ፳፣ ፳፻፲፱", I18n.l(EthiopianCalendar::Date.new(2019, 4, 20), format: :long, locale: :am)
   end
 
-  def test_unknown_names_locale_fails_fast
+  def test_ethiopian_clock
+    EthiopianCalendar::I18n.enable!(am: { clock: :ethiopian })
+    I18n.backend.store_translations(:am, time: { formats: { club_read: "%a፣ %b %-d፣ %Y · %p %-l:%M" } })
+
+    assert_equal "ማክሰ፣ ታኅሣ 20፣ 2019 · ከምሽቱ 12:30",
+                 I18n.l(Time.new(2026, 12, 29, 18, 30), format: :club_read, locale: :am)
+  end
+
+  def test_invalid_options_fail_fast
     assert_raises(ArgumentError) { EthiopianCalendar::I18n.enable!(xx: { names: :nope }) }
-  ensure
-    EthiopianCalendar::I18n.disable!(:xx)
+    assert_raises(ArgumentError) { EthiopianCalendar::I18n.enable!(xx: { clock: :nope }) }
+    assert_raises(ArgumentError) { EthiopianCalendar::I18n.enable!(xx: { numerals: :nope }) }
+    assert_raises(ArgumentError) { EthiopianCalendar::I18n.enable!(xx: { colour: :red }) }
+    assert_nil EthiopianCalendar::I18n.options_for(:xx)
   end
 end

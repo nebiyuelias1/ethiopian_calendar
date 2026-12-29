@@ -1,14 +1,14 @@
 # EthiopianCalendar
 
 Ethiopian calendar dates for Ruby: Gregorian ⇄ Ethiopian conversion, `strftime`-style
-formatting in Amharic or English, Ge'ez numerals, and an optional hook so `I18n.l` (and
-Rails' `l` helper) shows Ethiopian dates for the locales you choose.
+formatting in Amharic or English, the Ethiopian clock, Ge'ez numerals, and an optional hook so
+`I18n.l` (and Rails' `l` helper) shows Ethiopian dates and times for the locales you choose.
 
 No runtime dependencies.
 
 ```ruby
-EthiopianCalendar.strftime(Date.new(2026, 12, 29), "%A፣ %B %-d፣ %Y")
-# => "ማክሰኞ፣ ታኅሣሥ 20፣ 2019"
+EthiopianCalendar.strftime(Time.new(2026, 12, 29, 18, 30), "%A፣ %B %-d፣ %Y %p %-l:%M", clock: :ethiopian)
+# => "ማክሰኞ፣ ታኅሣሥ 20፣ 2019 ከምሽቱ 12:30"
 ```
 
 ## Installation
@@ -23,6 +23,7 @@ bundle add ethiopian_calendar
 - A year is a leap year when `year % 4 == 3`. That is the year before a Gregorian leap year.
 - The new year (Meskerem 1) falls on 11 September, or on 12 September after an Ethiopian leap year.
 - Years are counted in the *Amete Mihret* (ዓ.ም.) era, 7–8 years behind the Gregorian count.
+- The clock counts 12 hours from dawn: 07:00 is 1 o'clock (ከጠዋቱ 1 ሰዓት), noon is 6, and 18:00 is 12 (ከምሽቱ 12 ሰዓት).
 
 ## Usage
 
@@ -83,9 +84,35 @@ EthiopianCalendar.strftime(Time.new(2026, 12, 29, 18, 30), "%a፣ %b %-d፣ %Y �
 | `%F` | `%Y-%m-%d` | `%D`, `%x` | `%d/%m/%Y` |
 | `%c`, `%v`, `%+` | as in Ruby, in Ethiopian | `%%` | literal `%` |
 
+`%R`, `%T`, `%X` and `%r` are expanded the same way, so they follow the `clock:` option.
+
 The flags `-` (no padding), `_` (pad with spaces), `0` (pad with zeros) and `^` (upcase) work as
 they do in Ruby, and so do widths. Any other directive, such as `%H %M %S %p %z %Z`, comes from the
 original `Time`. Plain dates give midnight. Week numbers (`%U %W %V %G`) remain Gregorian.
+
+### Ethiopian clock
+
+Pass `clock: :ethiopian` and the hour directives follow the Ethiopian clock. `%H` and `%I` give
+`01`–`12`, while `%k` and `%l` give `1`–`12` padded with spaces. `%p` and `%P` give the time of day:
+
+| Gregorian | Ethiopian | `%p` (`:am`) | `%p` (`:en`) |
+|---|---|---|---|
+| 00:00–05:59 | 6–11:59 | ከሌሊቱ | at night |
+| 06:00–11:59 | 12–5:59 | ከጠዋቱ | in the morning |
+| 12:00–17:59 | 6–11:59 | ከቀኑ | in the afternoon |
+| 18:00–23:59 | 12–5:59 | ከምሽቱ | in the evening |
+
+```ruby
+time = Time.new(2026, 12, 29, 7, 5)
+EthiopianCalendar.strftime(time, "%p %-l:%M ሰዓት", clock: :ethiopian)            # => "ከጠዋቱ 1:05 ሰዓት"
+EthiopianCalendar.strftime(time, "%-l:%M %p", locale: :en, clock: :ethiopian)     # => "1:05 in the morning"
+
+EthiopianCalendar::Clock.hour(time)   # => 1
+EthiopianCalendar::Clock.period(time) # => :morning
+```
+
+Hours are always written with Arabic digits, even with `numerals: :geez`. Calendar dates still
+change at midnight, as they do in everyday civil use.
 
 ### Ge'ez numerals
 
@@ -105,9 +132,11 @@ EthiopianCalendar::I18n.enable!(:am)
 After this, `I18n.l(date, format: :long)` and Rails' `l` helper still read your format strings from
 `date.formats.*` / `time.formats.*` in `am.yml`, but they render the **Ethiopian** date. Month and
 weekday names come from this gem, so the Gregorian `date.month_names` entries are no longer used for
-that locale. Other locales are not affected.
+that locale. Other locales are not affected. With the Ethiopian clock, put `%p` in your time formats
+(for example `"%a፣ %b %-d፣ %Y · %p %-l:%M"`) so readers can tell morning from evening.
 
 ```ruby
+EthiopianCalendar::I18n.enable!(am: { clock: :ethiopian })            # Ethiopian clock for times
 EthiopianCalendar::I18n.enable!(:am, :"am-ET")                        # several locales
 EthiopianCalendar::I18n.enable!(am: { numerals: :geez })              # Ge'ez numerals
 EthiopianCalendar::I18n.enable!(ti: { names: :ti, numerals: :arabic }) # custom names (see below)
@@ -126,7 +155,8 @@ EthiopianCalendar::Locales.register(:ti,
   month_names:      [nil, "መስከረም", "ጥቅምቲ", ...],  # 13 names, index 0 is nil
   abbr_month_names: [nil, ...],
   day_names:        [...],                          # 7 names, Sunday first
-  abbr_day_names:   [...])
+  abbr_day_names:   [...],
+  day_periods:      { night: "...", morning: "...", afternoon: "...", evening: "..." })
 ```
 
 ## Development

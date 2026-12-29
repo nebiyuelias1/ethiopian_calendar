@@ -8,7 +8,7 @@ module EthiopianCalendar
   end
 
   def self.from_gregorian: (untyped object) -> Date
-  def self.strftime: (untyped object, String format, ?locale: Symbol, ?numerals: :arabic | :geez) -> String
+  def self.strftime: (untyped object, String format, ?locale: Symbol, ?numerals: :arabic | :geez, ?clock: :standard | :ethiopian) -> String
 
   class Date
     include Comparable
@@ -44,8 +44,16 @@ module EthiopianCalendar
     def next_day: (?Integer count) -> Date
     def prev_day: (?Integer count) -> Date
     def <=>: (untyped other) -> Integer?
-    def strftime: (?String format, ?locale: Symbol, ?numerals: :arabic | :geez) -> String
+    def strftime: (?String format, ?locale: Symbol, ?numerals: :arabic | :geez, ?clock: :standard | :ethiopian) -> String
     def to_a: () -> [Integer, Integer, Integer]
+  end
+
+  module Clock
+    PERIODS: Array[Symbol]
+
+    def self.hour: (untyped time) -> Integer
+    def self.period: (untyped time) -> Symbol
+    def self.hour_of_day: (untyped time) -> Integer
   end
 
   module GeezNumeral
@@ -53,8 +61,8 @@ module EthiopianCalendar
   end
 
   module Locales
-    def self.register: (Symbol locale, ?fallback: Symbol, **Array[String?] names) -> void
-    def self.fetch: (Symbol locale) -> Hash[Symbol, Array[String?]]
+    def self.register: (Symbol locale, ?fallback: Symbol, **untyped names) -> void
+    def self.fetch: (Symbol locale) -> Hash[Symbol, untyped]
     def self.available: () -> Array[Symbol]
   end
 end
