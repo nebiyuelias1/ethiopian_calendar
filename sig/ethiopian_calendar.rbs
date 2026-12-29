@@ -1,0 +1,60 @@
+module EthiopianCalendar
+  VERSION: String
+
+  class Error < StandardError
+  end
+
+  class InvalidDateError < Error
+  end
+
+  def self.from_gregorian: (untyped object) -> Date
+  def self.strftime: (untyped object, String format, ?locale: Symbol, ?numerals: :arabic | :geez) -> String
+
+  class Date
+    include Comparable
+
+    EPOCH: Integer
+
+    attr_reader year: Integer
+    attr_reader month: Integer
+    attr_reader day: Integer
+    attr_reader jd: Integer
+
+    def self.from_jd: (Integer jd) -> Date
+    def self.from_gregorian: (untyped object) -> Date
+    def self.today: () -> Date
+    def self.valid?: (untyped year, untyped month, untyped day) -> bool
+    def self.leap?: (Integer year) -> bool
+    def self.days_in_month: (Integer year, Integer month) -> Integer
+    def self.days_in_year: (Integer year) -> Integer
+    def self.start_of_year: (Integer year) -> Integer
+
+    def initialize: (Integer year, Integer month, Integer day) -> void
+    def to_gregorian: (?Integer start) -> ::Date
+    def to_date: (?Integer start) -> ::Date
+    def wday: () -> Integer
+    def yday: () -> Integer
+    def leap?: () -> bool
+    def days_in_month: () -> Integer
+    def month_name: (?locale: Symbol) -> String
+    def day_name: (?locale: Symbol) -> String
+    def +: (Integer days) -> Date
+    def -: (Integer days) -> Date
+         | (Date | ::Date other) -> Integer
+    def next_day: (?Integer count) -> Date
+    def prev_day: (?Integer count) -> Date
+    def <=>: (untyped other) -> Integer?
+    def strftime: (?String format, ?locale: Symbol, ?numerals: :arabic | :geez) -> String
+    def to_a: () -> [Integer, Integer, Integer]
+  end
+
+  module GeezNumeral
+    def self.encode: (Integer number) -> String
+  end
+
+  module Locales
+    def self.register: (Symbol locale, ?fallback: Symbol, **Array[String?] names) -> void
+    def self.fetch: (Symbol locale) -> Hash[Symbol, Array[String?]]
+    def self.available: () -> Array[Symbol]
+  end
+end
